@@ -1,0 +1,9 @@
+---
+import { MAILCHIMP_STATUS } from 'astro:env/server';
+import NoticePage from '../../../components/NoticePage.astro';
+import { successMessage } from '../../../lib/newsletter';
+---
+
+<NoticePage title="Thank you!">
+  <p>{successMessage(MAILCHIMP_STATUS)}</p>
+</NoticePage>

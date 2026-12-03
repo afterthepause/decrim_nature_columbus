@@ -1,0 +1,145 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Brand colors come from the original Elementor kit (post-6.css);
+ * the 2026 hero artwork's sky is exactly --color-ice, which the header uses so the
+ * header and the hero/banner images read as one continuous sky.
+ */
+@theme {
+  /* Breakpoints: phone <768px · md: tablet 768–1024px · lg: desktop ≥1025px */
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64.0625rem;
+
+  --color-primary: #990000; /* brand red: buttons, links, accents */
+  --color-primary-hover: #7a0000;
+  --color-cream: #fadba3; /* brand cream */
+  --color-cream-50: #fdf8ef; /* tinted section background */
+  --color-ink: #01161e; /* text */
+  --color-ice: #d3fbfb; /* sky in the hero art → header background */
+  --color-line: rgb(1 22 30 / 0.1); /* hairlines / card borders */
+  --color-blue: #247ba0;
+  --color-sage: #68a691;
+  --color-forest: #233329;
+
+  --shadow-card: 0 1px 2px rgb(1 22 30 / 0.04), 0 4px 16px rgb(1 22 30 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(1 22 30 / 0.06), 0 12px 32px rgb(1 22 30 / 0.1);
+}
+
+/* Fonts come from Astro's Fonts API (astro.config.mjs). Two families: Lora + Open Sans. */
+@theme inline {
+  --font-heading: var(--ff-lora);
+  --font-body: var(--ff-open-sans);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem; /* sticky header */
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    @apply bg-white font-body text-ink antialiased;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading text-balance;
+  }
+  a {
+    color: var(--color-primary);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-primary-hover);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/*
+ * Design-system classes. Declared with @utility (Tailwind v4) so they can be composed with
+ * @apply and combined with variants (e.g. `lg:h-section`).
+ */
+@utility container-page {
+  @apply mx-auto w-full max-w-6xl px-5 md:px-8;
+}
+@utility section {
+  @apply py-16 md:py-20 lg:py-24;
+}
+
+/* Section heading */
+@utility h-section {
+  @apply font-heading text-[2rem] leading-[1.15] font-semibold text-primary md:text-[2.5rem] lg:text-[2.75rem];
+}
+/* Card / block heading */
+@utility h-card {
+  @apply font-heading text-xl leading-snug font-semibold text-ink md:text-[1.375rem];
+}
+/* Intro paragraph under a section heading */
+@utility lede {
+  @apply text-lg leading-relaxed text-ink/80 md:text-xl;
+}
+/* Body copy */
+@utility prose-body {
+  @apply text-[1.0625rem] leading-[1.75] text-ink/80;
+  & p + p {
+    @apply mt-4;
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors duration-200;
+  &:hover {
+    text-decoration: none;
+  }
+}
+@utility btn-primary {
+  @apply btn bg-primary text-white hover:bg-primary-hover hover:text-white;
+}
+@utility btn-outline {
+  @apply btn border-2 border-primary bg-white/60 text-primary hover:bg-primary hover:text-white;
+}
+@utility btn-light {
+  @apply btn bg-white text-primary shadow-sm hover:bg-cream hover:text-primary;
+}
+
+/* Text link with a trailing arrow ("More Information →") */
+@utility link-arrow {
+  @apply inline-flex items-center gap-1.5 font-semibold text-primary;
+  & svg {
+    @apply size-4 transition-transform duration-200;
+  }
+  &:hover svg {
+    @apply translate-x-0.5;
+  }
+}
+
+/* Fade-in on scroll for the hero. */
+[data-reveal] {
+  transition:
+    opacity 1s ease,
+    transform 1s ease;
+}
+.js [data-reveal]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    transition: none;
+  }
+  .js [data-reveal]:not(.is-visible) {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,12 @@
+---
+import CardListPage from '../../components/CardListPage.astro';
+import desktop from '../../assets/hero/research-desktop.webp';
+import mobile from '../../assets/hero/research-mobile.webp';
+---
+
+<CardListPage
+  collection="research"
+  title="Research"
+  description="Peer-reviewed research on psilocybin, ayahuasca, iboga, and peyote: clinical trials and studies on depression, addiction, PTSD, and end-of-life anxiety."
+  banner={{ desktop, mobile, position: 'center 30%', mobilePosition: 'center 45%' }}
+/>

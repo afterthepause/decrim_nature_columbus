@@ -1,0 +1,148 @@
+---
+/** Newsletter signup card (posts to /api/subscribe/ → Mailchimp). Works with or without JavaScript. */
+interface Props {
+  /** Prefix for field ids. */
+  id?: string;
+  class?: string;
+}
+
+const { id = 'newsletter', class: className } = Astro.props;
+const fid = (name: string) => `${id}-${name}`;
+
+// 16px text on phones: iOS Safari zooms the page when focusing inputs smaller than that.
+const fieldClass =
+  'block h-12 w-full rounded-xl border border-ink/15 bg-white px-4 text-base text-ink shadow-[inset_0_1px_2px_rgb(1_22_30/0.04)] transition-colors placeholder:text-ink/45 hover:border-ink/30 focus:border-primary focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 aria-[invalid=true]:border-primary';
+const labelClass = 'mb-1.5 block text-sm font-semibold text-ink';
+const errorClass = 'mt-1.5 hidden text-sm text-primary';
+---
+
+<div class:list={['rounded-3xl border border-line bg-white p-6 shadow-card md:p-8', className]}>
+  <h3 id={fid('heading')} class="h-card">Subscribe to Our Newsletter</h3>
+  <p class="mt-2 text-[0.9375rem] leading-relaxed text-ink/70">Get updates from Decriminalize Nature Columbus in your inbox.</p>
+
+  <form
+    method="POST"
+    action="/api/subscribe/"
+    data-newsletter-form
+    novalidate
+    aria-labelledby={fid('heading')}
+    class="mt-6"
+  >
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for={fid('first')} class={labelClass}>
+          First name <span class="text-primary" aria-hidden="true">*</span>
+        </label>
+        <input
+          id={fid('first')}
+          name="firstName"
+          type="text"
+          required
+          autocomplete="given-name"
+          aria-describedby={fid('first-error')}
+          class={fieldClass}
+        />
+        <p id={fid('first-error')} data-error-for="firstName" class={errorClass}></p>
+      </div>
+      <div>
+        <label for={fid('last')} class={labelClass}>
+          Last name <span class="text-primary" aria-hidden="true">*</span>
+        </label>
+        <input
+          id={fid('last')}
+          name="lastName"
+          type="text"
+          required
+          autocomplete="family-name"
+          aria-describedby={fid('last-error')}
+          class={fieldClass}
+        />
+        <p id={fid('last-error')} data-error-for="lastName" class={errorClass}></p>
+      </div>
+      <div class="sm:col-span-2">
+        <label for={fid('email')} class={labelClass}>
+          Email <span class="text-primary" aria-hidden="true">*</span>
+        </label>
+        <input
+          id={fid('email')}
+          name="email"
+          type="email"
+          required
+          autocomplete="email"
+          inputmode="email"
+          placeholder="you@example.com"
+          aria-describedby={fid('email-error')}
+          class={fieldClass}
+        />
+        <p id={fid('email-error')} data-error-for="email" class={errorClass}></p>
+      </div>
+
+      <!-- Honeypot: hidden from people and screen readers; bots tend to fill it. -->
+      <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+        <label for={fid('company')}>Company</label>
+        <input id={fid('company')} name="company" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <button type="submit" class="btn-primary h-12 w-full disabled:opacity-70 sm:col-span-2">Subscribe</button>
+    </div>
+    <p data-form-status role="status" aria-live="polite" class="mt-4 text-center text-[0.9375rem] font-medium text-ink empty:hidden"></p>
+  </form>
+</div>
+
+<script>
+  type Result = { ok: boolean; message?: string; fields?: Record<string, string[] | undefined> };
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]')) {
+    const status = form.querySelector<HTMLElement>('[data-form-status]')!;
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+
+    const showFieldErrors = (fields: Result['fields'] = {}) => {
+      for (const el of form.querySelectorAll<HTMLElement>('[data-error-for]')) {
+        const name = el.dataset.errorFor!;
+        const msg = fields[name]?.[0] ?? '';
+        el.textContent = msg;
+        el.classList.toggle('hidden', !msg);
+        input(name).setAttribute('aria-invalid', String(Boolean(msg)));
+      }
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      // Client-side check first, so obvious mistakes don't need a round trip.
+      const local: Record<string, string[]> = {};
+      for (const name of ['firstName', 'lastName', 'email']) {
+        const el = input(name);
+        if (!el.value.trim()) local[name] = ['This field is required.'];
+        else if (name === 'email' && !el.validity.valid) local[name] = ['Please enter a valid email address.'];
+      }
+      showFieldErrors(local);
+      if (Object.keys(local).length) {
+        status.textContent = '';
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { Accept: 'application/json' },
+        });
+        const data = (await res.json()) as Result;
+        showFieldErrors(data.fields);
+        if (data.ok) form.reset();
+        status.textContent = data.ok
+          ? (data.message ?? 'Thank you for subscribing!')
+          : (data.message ?? 'Sorry, something went wrong. Please try again later.');
+      } catch {
+        status.textContent = 'Sorry, something went wrong. Please try again later.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>

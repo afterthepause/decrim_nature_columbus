@@ -1,0 +1,24 @@
+---
+/** Small message page (404, newsletter confirmation when JavaScript is off). */
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<BaseLayout title={title} noindex>
+  <section class="bg-linear-to-b from-ice to-white">
+    <div class="container-page max-w-2xl py-24 text-center md:py-32">
+      <h1 class="h-section">{title}</h1>
+      <div class="lede mt-5">
+        <slot />
+      </div>
+      <p class="mt-10">
+        <a href="/" class="btn-primary">Back to the home page</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>

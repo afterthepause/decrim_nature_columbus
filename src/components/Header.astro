@@ -1,0 +1,120 @@
+---
+/**
+ * Site header. Its background is --color-ice, the exact sky color along the top edge of
+ * the 2026 hero/banner art, so at the top of the page the header and the image read as one
+ * continuous sky (no border, no shadow). Once the page scrolls, a soft shadow separates it.
+ */
+import { NAV } from '../data/site';
+
+const path = Astro.url.pathname;
+const isCurrent = (href: string) => !href.includes('#') && href === path;
+const links = NAV.filter((n) => n.label !== 'Contact');
+const contact = NAV.find((n) => n.label === 'Contact')!;
+---
+
+<header
+  data-site-header
+  class="sticky top-0 z-50 bg-ice transition-shadow duration-300 data-[scrolled=true]:shadow-[0_1px_0_rgb(1_22_30/0.06),0_6px_20px_rgb(1_22_30/0.08)]"
+>
+  <div class="container-page flex h-16 items-center justify-between lg:h-[72px]">
+    <!-- Visible text is the accessible name ("Decriminalize Nature Columbus"); the {' '} keeps the
+         words separate for screen readers, since Astro 7 strips whitespace between elements. -->
+    <a href="/" class="group flex flex-col leading-none hover:no-underline">
+      <span class="font-heading text-[1.15rem] font-semibold tracking-tight text-ink md:text-xl">Decriminalize Nature</span>{' '}
+      <span class="mt-1 text-[0.7rem] font-bold tracking-[0.32em] text-primary uppercase">Columbus</span>
+    </a>
+
+    <!-- Desktop nav -->
+    <nav aria-label="Main" class="hidden items-center gap-1 lg:flex">
+      <ul class="flex items-center">
+        {
+          links.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={isCurrent(item.href) ? 'page' : undefined}
+                class="relative block px-3.5 py-2 text-[0.9375rem] font-medium text-ink/80 transition-colors hover:text-primary hover:no-underline aria-[current=page]:text-primary after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity aria-[current=page]:after:opacity-100"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a href={contact.href} class="btn-primary ml-3 min-h-10 px-5 py-2">{contact.label}</a>
+    </nav>
+
+    <!-- Phone / tablet menu toggle -->
+    <button
+      type="button"
+      data-menu-toggle
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+      class="-mr-2 grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-white/60 lg:hidden"
+    >
+      <span class="sr-only">Menu</span>
+      <svg data-icon-open viewBox="0 0 24 24" class="size-6" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+      </svg>
+      <svg data-icon-close viewBox="0 0 24 24" class="hidden size-6" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+  </div>
+
+  <nav
+    id="mobile-menu"
+    aria-label="Main"
+    hidden
+    class="absolute inset-x-0 top-full border-t border-line bg-ice shadow-[0_12px_24px_rgb(1_22_30/0.12)] lg:hidden"
+  >
+    <ul class="container-page py-2">
+      {
+        NAV.map((item) => (
+          <li class="border-b border-line last:border-0">
+            <a
+              href={item.href}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+              class="flex min-h-12 items-center text-base font-medium text-ink hover:text-primary hover:no-underline aria-[current=page]:text-primary"
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.getElementById('mobile-menu');
+
+  if (header) {
+    // Shadow only once the page has scrolled, so the header blends into the hero at the top.
+    const onScroll = () => (header.dataset.scrolled = String(window.scrollY > 4));
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  if (header && toggle && menu) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      toggle.querySelector('[data-icon-open]')?.classList.toggle('hidden', open);
+      toggle.querySelector('[data-icon-close]')?.classList.toggle('hidden', !open);
+    };
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    menu.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    matchMedia('(min-width: 1025px)').addEventListener('change', (mq) => mq.matches && setOpen(false));
+  }
+</script>

@@ -1,0 +1,51 @@
+---
+import { Image } from 'astro:assets';
+import badge from '../assets/uploads/dncolumbusbadge.png';
+import SocialIcons from './SocialIcons.astro';
+import { NATIONAL, NAV, SITE } from '../data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="bg-ink text-white/75">
+  <div class="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:gap-8">
+    <div class="flex items-start gap-4">
+      <Image src={badge} alt="" widths={[64, 128]} sizes="64px" class="size-16 shrink-0" />
+      <div>
+        <p class="font-heading text-lg font-semibold text-white">{SITE.name}</p>
+        <p class="mt-1 text-sm leading-relaxed">{SITE.tagline}</p>
+        <p class="mt-4 text-sm">
+          A local chapter of the{' '}
+          <a href={NATIONAL.url} target="_blank" rel="noopener" class="font-semibold text-cream underline hover:text-white">
+            Decriminalize Nature
+          </a>{' '}
+          movement.
+        </p>
+      </div>
+    </div>
+
+    <nav aria-label="Footer">
+      <p class="text-xs font-bold tracking-[0.2em] text-cream uppercase">Explore</p>
+      <ul class="mt-4 space-y-2.5 text-[0.9375rem]">
+        {
+          NAV.map((item) => (
+            <li>
+              <a href={item.href} class="text-white/75 hover:text-white hover:underline">
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div>
+      <p class="text-xs font-bold tracking-[0.2em] text-cream uppercase">Follow</p>
+      <SocialIcons variant="light" class="mt-4" />
+    </div>
+  </div>
+
+  <div class="border-t border-white/10">
+    <p class="container-page py-6 text-sm text-white/60">&copy; {year} {SITE.name}. All rights reserved.</p>
+  </div>
+</footer>

@@ -1,0 +1,39 @@
+---
+import { siFacebook, siInstagram } from 'simple-icons';
+import { SOCIAL, type SocialLink } from '../data/site';
+
+interface Props {
+  links?: SocialLink[];
+  /** "brand": red icons in outlined circles (light backgrounds). "light": white icons (dark/red backgrounds). */
+  variant?: 'brand' | 'light';
+  class?: string;
+}
+
+const { links = SOCIAL, variant = 'brand', class: className } = Astro.props;
+const paths = { Facebook: siFacebook.path, Instagram: siInstagram.path };
+---
+
+<ul class:list={['flex items-center gap-3', className]}>
+  {
+    links.map(({ label, href }) => (
+      <li>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${label} (opens in a new tab)`}
+          class:list={[
+            'grid size-11 place-items-center rounded-full border transition-colors duration-200',
+            variant === 'brand'
+              ? 'border-primary/25 text-primary hover:border-primary hover:bg-primary hover:text-white'
+              : 'border-white/30 text-white hover:border-white hover:bg-white hover:text-primary',
+          ]}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5" fill="currentColor">
+            <path d={paths[label]} />
+          </svg>
+        </a>
+      </li>
+    ))
+  }
+</ul>

@@ -1,0 +1,12 @@
+---
+import CardListPage from '../../components/CardListPage.astro';
+import desktop from '../../assets/hero/news-desktop.webp';
+import mobile from '../../assets/hero/news-mobile.webp';
+---
+
+<CardListPage
+  collection="news"
+  title="News & Articles"
+  description="News coverage and articles on decriminalizing entheogenic plants and fungi, and the science of psychedelic medicine."
+  banner={{ desktop, mobile, position: 'center 40%', mobilePosition: 'center 30%' }}
+/>

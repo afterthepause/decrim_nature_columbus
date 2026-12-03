@@ -1,0 +1,265 @@
+---
+/*
+ * Home page. Breakpoints: base = phone (<768px) · md: = tablet (768–1024px) · lg: = desktop (≥1025px).
+ * Shared building blocks (.container-page, .section, .h-section, .lede, .prose-body, .btn-*) live in
+ * src/styles/global.css.
+ */
+import { Image, Picture } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CoverImage from '../components/CoverImage.astro';
+import NewsletterSignup from '../components/NewsletterSignup.astro';
+import SocialIcons from '../components/SocialIcons.astro';
+import CitiesList from '../components/CitiesList.astro';
+import YouTubeFacade from '../components/YouTubeFacade.astro';
+import { ENTHEOGENS } from '../data/entheogens';
+import { MOVEMENT_VIDEO, NATIONAL } from '../data/site';
+import videoThumb from '../assets/uploads/youtube-ywjEwxN9Nws.jpg';
+
+import heroDesktop from '../assets/hero/home-desktop.webp';
+import heroMobile from '../assets/hero/home-mobile.webp';
+import badge from '../assets/uploads/dncolumbusbadge.png';
+import mushroomBg from '../assets/uploads/decriminalize-nature-mushroom-bg.jpeg';
+import ohioMap from '../assets/uploads/DNColumbusOhiocrimson1.png';
+
+const values = [
+  {
+    title: 'Our Mission',
+    text: 'To improve human health and well-being by decriminalizing and expanding access to entheogenic plants and fungi through political and community organizing, education and advocacy.',
+  },
+  {
+    title: 'Our Vision',
+    text: 'We envision happier, healthier individuals and communities reconnected to nature and entheogenic plant and fungi traditions and practices.',
+  },
+  {
+    title: 'Our Purpose',
+    text: 'To decriminalize entheogenic plants, restore our root connection to nature, and improve human health and well-being.',
+  },
+];
+
+const arrow =
+  '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-3.97-3.97a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.97-3.97H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>';
+---
+
+<BaseLayout>
+  <!-- Hero: the image's sky starts at exactly the header color, so header + hero read as one. -->
+  <section
+    class="relative isolate flex h-[calc(100svh-4rem)] max-h-[900px] min-h-[540px] flex-col items-center justify-center px-5 pt-16 text-center lg:h-[calc(100svh-4.5rem)] lg:pt-24"
+  >
+    <CoverImage desktop={heroDesktop} mobile={heroMobile} position="center top" mobilePosition="center top" priority />
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 bg-linear-to-b from-ice to-transparent" aria-hidden="true"></div>
+    <!-- Soft shade behind the headline only (keeps the top edge pure sky). -->
+    <div
+      class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_40%_at_50%_62%,rgb(1_22_30/0.38),transparent_75%)]"
+      aria-hidden="true"
+    >
+    </div>
+
+    <div data-reveal class="w-28 md:w-40 lg:w-44">
+      <Image
+        src={badge}
+        alt="Decriminalize Nature Columbus badge"
+        widths={[240, 480]}
+        sizes="(min-width: 1025px) 176px, (min-width: 768px) 160px, 112px"
+        loading="eager"
+        class="drop-shadow-[0_6px_18px_rgb(1_22_30/0.35)]"
+      />
+    </div>
+    <h1
+      data-reveal
+      data-reveal-delay="300"
+      class="mt-6 font-heading text-[2.75rem] leading-[1.05] font-bold text-white [text-shadow:0_2px_18px_rgb(1_22_30/0.55)] md:text-6xl lg:text-7xl"
+    >
+      Restoring Our Roots.
+    </h1>
+    <div data-reveal data-reveal-delay="600" class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="#contact" class="btn-primary shadow-lg shadow-ink/20">Get Involved</a>
+      <a href="#about" class="btn-light">Learn More</a>
+    </div>
+  </section>
+
+  <!-- Who We Are -->
+  <section id="about" class="section">
+    <div class="container-page grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+      <div class="lg:sticky lg:top-28 lg:self-start">
+        <h2 class="h-section">Who We Are</h2>
+        <div class="prose-body mt-6 max-w-[60ch]">
+          <p>
+            Decriminalize Nature is a movement of compassion, equity, cooperation, and justice. Natural outcomes of
+            these values are abundance, equitable access, and community building.
+          </p>
+          <p>
+            Decriminalize Nature seeks to decriminalize Entheogens and make available education and information
+            regarding responsible, safe, and meaningful access to entheogenic plants and fungi for those seeking these
+            as a path toward healing, exploration, or expansion of consciousness.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-3 md:gap-5 lg:grid-cols-1">
+        {
+          values.map((v) => (
+            <div class="rounded-2xl border border-line bg-cream-50 p-6 md:p-7">
+              <div class="flex items-center gap-3">
+                <span class="h-1 w-8 rounded-full bg-primary" aria-hidden="true" />
+                <h3 class="h-card">{v.title}</h3>
+              </div>
+              <p class="mt-3 leading-relaxed text-ink/75">{v.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Stay Connected band -->
+  <section class="bg-primary">
+    <div class="container-page flex flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between md:py-12">
+      <div>
+        <h2 class="font-heading text-[1.75rem] leading-tight font-semibold text-white md:text-3xl">Stay Connected</h2>
+        <p class="mt-2 text-white/85">Follow us on social media and subscribe to our newsletter.</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <SocialIcons variant="light" />
+        <a href="#contact" class="btn-light">Subscribe</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- What are Entheogens? -->
+  <section class="section relative isolate">
+    <CoverImage desktop={mushroomBg} position="center" mobilePosition="50% 100%" />
+    <div class="absolute inset-0 -z-10 bg-cream-50/90" aria-hidden="true"></div>
+
+    <div class="container-page lg:max-w-7xl">
+      <div class="mx-auto max-w-3xl text-center">
+        <h2 class="h-section">What are Entheogens?</h2>
+        <p class="lede mt-5 text-balance">
+          The term ‘entheogen’ refers to certain plants, fungi, and natural sources, including mushrooms, cacti,
+          iboga-containing plants, and combinations similar to Ayahuasca. These are limited to those containing the
+          following types of compounds: indole amines, tryptamines, and phenethylamines.
+        </p>
+      </div>
+
+      <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        {
+          ENTHEOGENS.map((e) => (
+            <article class="flex flex-col rounded-2xl border border-line bg-white p-6 shadow-card">
+              <Picture
+                src={e.image}
+                alt={e.imageAlt}
+                formats={['avif', 'webp']}
+                widths={[180, 360]}
+                sizes="180px"
+                class="mx-auto h-28 w-auto object-contain"
+              />
+              <h3 class="h-card mt-5 text-center lg:text-xl">{e.name}</h3>
+              <ul class="mt-4 space-y-2.5 text-[0.9375rem] leading-relaxed text-ink/80">
+                {e.points.map((p) => (
+                  <li class="relative pl-5 before:absolute before:top-[0.6em] before:left-0 before:size-1.5 before:rounded-full before:bg-primary">
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <p class="mt-auto pt-6 text-center">
+                <a href={e.moreInfoUrl} target="_blank" rel="noopener" class="link-arrow text-[0.9375rem]">
+                  More Information
+                  <span class="sr-only"> about {e.name} (opens in a new tab)</span>
+                  <Fragment set:html={arrow} />
+                </a>
+              </p>
+            </article>
+          ))
+        }
+      </div>
+
+      <div class="mt-12 flex flex-wrap justify-center gap-3">
+        <a href="/research/" class="btn-primary">View Research</a>
+        <a href="/news-articles/" class="btn-outline">View Articles</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Decriminalization -->
+  <section class="section">
+    <div class="container-page grid items-center gap-10 lg:grid-cols-[2fr_3fr] lg:gap-20">
+      <Picture
+        src={ohioMap}
+        alt="Map of Ohio with the Decriminalize Nature flower emblem"
+        formats={['avif', 'webp']}
+        widths={[300, 400, 800]}
+        sizes="(min-width: 1025px) 380px, 280px"
+        class="mx-auto w-[260px] md:w-[300px] lg:w-full lg:max-w-[380px]"
+      />
+      <div>
+        <h2 class="h-section">Why Decriminalization and Not Legalization?</h2>
+        <div class="prose-body mt-6 max-w-[62ch]">
+          <p>
+            Decriminalization offers a more balanced and nuanced approach to entheogens compared to legalization because
+            it prioritizes public health, harm reduction, and individual autonomy rather than a profit-driven industry.
+          </p>
+          <p>
+            This addresses the failed war on drugs, supports people who use entheogens for spiritual practices, and
+            importantly, undercuts the predatory profit of big pharma and business.
+          </p>
+          <p>
+            Decriminalize Nature Columbus believes in the Grow, Gather, Gift model as it encourages a community-oriented
+            and sustainable approach as it emphasizes personal cultivation, responsible gathering from nature, sharing
+            within trusted networks, and fostering a deeper connection to community and nature.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The Decriminalize Nature Movement: national intro video + cities & states -->
+  <section class="section bg-cream-50">
+    <div class="container-page">
+      <div class="mx-auto max-w-4xl text-center">
+        <h2 class="h-section">The Decriminalize Nature Movement</h2>
+      </div>
+
+      <!-- The introduction video featured on the national site's home page. -->
+      <figure class="mx-auto mt-10 max-w-4xl">
+        <YouTubeFacade id={MOVEMENT_VIDEO.id} title={MOVEMENT_VIDEO.title} thumbnail={videoThumb} />
+        <figcaption class="mt-4 text-center text-[0.9375rem] text-ink/70">
+          {MOVEMENT_VIDEO.title} · from
+          <a href={NATIONAL.url} target="_blank" rel="noopener" class="font-semibold underline">Decriminalize Nature</a>
+        </figcaption>
+      </figure>
+
+      <h3 class="h-card mx-auto mt-16 max-w-3xl text-center text-balance md:text-2xl">
+        Cities and States that have already Decriminalized / Support Entheogenic Plants &amp; Fungi
+      </h3>
+      <div class="mt-8 rounded-3xl border border-line bg-white px-6 py-4 shadow-card md:px-10 md:py-6">
+        <CitiesList />
+      </div>
+    </div>
+  </section>
+
+  <!-- Connect With Us + newsletter (#contact) -->
+  <section id="contact" class="section">
+    <div class="container-page grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
+      <div>
+        <h2 class="h-section">Connect With Us</h2>
+        <div class="prose-body mt-6 max-w-[60ch]">
+          <p>
+            Our mission at Decriminalize Nature Columbus is to create a welcoming space where individuals from all walks
+            of life can come together to learn, grow, and advocate for change.
+          </p>
+          <p>
+            Whether you’re a healthcare professional, spiritual seeker, veteran, artist, or community organizer, your
+            unique perspective is valuable to us and there’s a place for you in our movement.
+          </p>
+          <p>
+            If you have a testimonial about how entheogens have positively impacted your life, we’d love to hear from
+            you. Your experiences can help inspire others and inform our advocacy efforts as we work towards more
+            compassionate drug policies in our city.
+          </p>
+        </div>
+        <p class="mt-8 text-xs font-bold tracking-[0.2em] text-ink/60 uppercase">Follow us</p>
+        <SocialIcons class="mt-3" />
+      </div>
+      <NewsletterSignup id="newsletter" />
+    </div>
+  </section>
+</BaseLayout>
