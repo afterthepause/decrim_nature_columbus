@@ -1,0 +1,17 @@
+---
+/**
+ * Anti-spam fields shared by the site's forms (checked in src/lib/spam.ts):
+ *  - "company": a honeypot hidden from people and screen readers; bots tend to fill it in.
+ *  - "ts": set by src/scripts/forms.ts to the time the form loaded (minimum fill time check).
+ */
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+  <label for={id}>Company</label>
+  <input id={id} name="company" type="text" tabindex="-1" autocomplete="off" />
+</div>
+<input type="hidden" name="ts" value="" />

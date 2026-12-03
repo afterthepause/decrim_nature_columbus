@@ -1,7 +1,9 @@
 // Behavioural smoke test against a running server (dev, preview, or a Vercel URL).
 //   node scripts/smoke.mjs [baseUrl=http://localhost:4321]
+// For a deployment behind Vercel Authentication, pass the token from a share link:
+//   VERCEL_SHARE=<_vercel_share value> node scripts/smoke.mjs https://<deployment>.vercel.app
 // Never submits a real email to Mailchimp: the only valid-looking submission uses the honeypot.
-import { chromium } from 'playwright';
+import { chromium, request } from 'playwright';
 
 const base = process.argv[2] ?? 'http://localhost:4321';
 const results = [];
@@ -12,9 +14,26 @@ const check = (name, ok, detail = '') => {
 
 const browser = await chromium.launch();
 
+// Protected deployments: open the share link once, then reuse its access cookie everywhere.
+const cookies = [];
+if (process.env.VERCEL_SHARE) {
+  const ctx = await browser.newContext();
+  const p = await ctx.newPage();
+  await p.goto(`${base}/?_vercel_share=${process.env.VERCEL_SHARE}`);
+  cookies.push(...(await ctx.cookies()));
+  await ctx.close();
+  if (!cookies.length) console.log('WARN  share link set no cookie; protected pages may fail');
+}
+const newPage = async (opts) => {
+  const ctx = await browser.newContext(opts);
+  if (cookies.length) await ctx.addCookies(cookies);
+  return ctx.newPage();
+};
+const api = await request.newContext({ storageState: { cookies, origins: [] } });
+
 // --- Mobile menu ----------------------------------------------------------
 {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(`${base}/research/`);
   const toggle = page.locator('[data-menu-toggle]');
   const menu = page.locator('#mobile-menu');
@@ -34,7 +53,7 @@ const browser = await chromium.launch();
 
 // --- Desktop nav + anchors ---------------------------------------------------
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(`${base}/`);
   check('one <h1> on home', (await page.locator('h1').count()) === 1);
   check('single newsletter form in #contact', (await page.locator('#contact form[data-newsletter-form]').count()) === 1 && (await page.locator('form[data-newsletter-form]').count()) === 1);
@@ -69,7 +88,7 @@ const browser = await chromium.launch();
 
 // --- Newsletter form (with JS) ----------------------------------------------
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(`${base}/`);
   const form = page.locator('form[data-newsletter-form]').first();
   const submit = form.getByRole('button', { name: 'Subscribe' });
@@ -96,22 +115,90 @@ const browser = await chromium.launch();
   await page.close();
 }
 
-// --- Endpoint directly ----------------------------------------------------------
+// --- Contact form + "email us" link -----------------------------------------------
 {
-  const post = (body, accept = 'application/json') =>
-    fetch(`${base}/api/subscribe/`, { method: 'POST', body: new URLSearchParams(body), headers: { Accept: accept }, redirect: 'manual' });
-  let r = await post({ firstName: '', lastName: 'X', email: 'bad' });
-  const j = await r.json();
-  check('API rejects invalid input with 400', r.status === 400 && Boolean(j.fields?.email && j.fields?.firstName));
-  r = await post({ firstName: 'A', lastName: 'B', email: 'a@example.com', company: 'bot' }, 'text/html');
-  check('no-JS honeypot → 303 to /newsletter/thanks/', r.status === 303 && (r.headers.get('location') ?? '').endsWith('/newsletter/thanks/'));
-  r = await post({ firstName: '', lastName: '', email: '' }, 'text/html');
-  check('no-JS invalid → 303 to /newsletter/error/', r.status === 303 && (r.headers.get('location') ?? '').endsWith('/newsletter/error/'));
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${base}/`);
+  const raw = await (await api.get(`${base}/`)).text();
+  check('contact form in #contact', (await page.locator('#contact form[data-contact-form]').count()) === 1);
+  check('submit buttons ship disabled (need JS)', (raw.match(/<button type="submit" disabled/g) ?? []).length === 2);
+  const form = page.locator('form[data-contact-form]');
+  const submit = form.getByRole('button', { name: 'Send Message' });
+  check('JS enables contact submit', await submit.isEnabled());
+  await submit.click();
+  check(
+    'contact empty submit shows 3 field errors',
+    (await form.locator('[data-error-for]:not(.hidden)').count()) === 3,
+  );
+  const mail = page.locator('a[href^="mailto:"]');
+  if ((await page.locator('a[data-email]').count()) > 0) {
+    const addr = ((await mail.first().getAttribute('href')) ?? '').replace(/^mailto:/, '');
+    check('email link decoded to a mailto', (await mail.count()) === 1 && addr.includes('@'));
+    check('address not in page HTML as plain text', !raw.includes(addr) && !raw.includes('mailto:'));
+  } else {
+    console.log('SKIP  email link (CONTACT_EMAIL not set)');
+  }
+  // Honeypot filled → server pretends success; nothing is emailed.
+  await form.locator('input[name="name"]').fill('Test Bot');
+  await form.locator('input[name="email"]').fill('honeypot@example.com');
+  await form.locator('textarea[name="message"]').fill('This is an automated test message.');
+  await form.locator('input[name="company"]').evaluate((el) => (el.value = 'Spam Inc'));
+  const [res] = await Promise.all([page.waitForResponse((r) => r.url().includes('/api/contact/')), submit.click()]);
+  await page.waitForTimeout(200);
+  check('contact honeypot → fake success', res.status() === 200 && ((await form.locator('[data-form-status]').textContent()) ?? '').startsWith('Thank you'));
+  await page.close();
+}
+
+// --- Endpoints directly: anti-spam layers ---------------------------------------
+{
+  const remote = !/localhost|127\.0\.0\.1/.test(base);
+  const origin = new URL(base).origin;
+  const oldTs = () => String(Date.now() - 10_000);
+  const post = (path, body, { accept = 'application/json', from = origin } = {}) =>
+    api.post(`${base}${path}`, {
+      form: body,
+      headers: { Accept: accept, ...(from ? { Origin: from } : {}) },
+      maxRedirects: 0,
+    });
+  const msg = { name: 'Tester', email: 'a@example.com', message: 'Hello there, this is a test.' };
+
+  let r = await post('/api/contact/', { ...msg, ts: oldTs() }, { from: 'https://evil.example' });
+  check('cross-site POST rejected (403)', r.status() === 403);
+  r = await post('/api/subscribe/', { firstName: 'A', lastName: 'B', email: 'a@example.com', ts: oldTs() }, { from: null });
+  check('POST without Origin rejected (403)', r.status() === 403);
+  r = await post('/api/contact/', { ...msg, ts: oldTs(), company: 'Spam Inc' });
+  check('honeypot → silent 200', r.status() === 200 && (await r.json()).ok === true);
+  r = await post('/api/contact/', { ...msg, ts: String(Date.now()) });
+  check('submitted < 3s after load → silent 200', r.status() === 200 && (await r.json()).ok === true);
+  r = await post('/api/subscribe/', { firstName: 'A', lastName: 'B', email: 'a@example.com' });
+  check('missing load stamp → silent 200', r.status() === 200 && (await r.json()).ok === true);
+
+  if (remote) {
+    // On Vercel, scripted requests carry no BotID token → classified as bots.
+    r = await post('/api/contact/', { ...msg, ts: oldTs() });
+    check('BotID blocks scripted contact POST (403)', r.status() === 403);
+    r = await post('/api/subscribe/', { firstName: 'A', lastName: 'B', email: 'a@example.com', ts: oldTs() });
+    check('BotID blocks scripted subscribe POST (403)', r.status() === 403);
+  } else {
+    // Locally BotID treats everyone as human, so validation + content rules are reachable.
+    r = await post('/api/subscribe/', { firstName: '', lastName: 'X', email: 'bad', ts: oldTs() });
+    const j = await r.json();
+    check('subscribe validates input (400)', r.status() === 400 && Boolean(j.fields?.email && j.fields?.firstName));
+    r = await post('/api/contact/', { name: 'A', email: 'nope', message: 'short', ts: oldTs() });
+    const k = await r.json();
+    check('contact validates input (400)', r.status() === 400 && Boolean(k.fields?.email && k.fields?.message));
+    r = await post('/api/contact/', { ...msg, message: 'Buy now http://a.example http://b.example http://c.example', ts: oldTs() });
+    check('contact rejects 3+ links (400)', r.status() === 400 && Boolean((await r.json()).fields?.message));
+    r = await post('/api/contact/', { ...msg, name: 'Visit www.spam.example', ts: oldTs() });
+    check('contact rejects a link in the name (400)', r.status() === 400 && Boolean((await r.json()).fields?.name));
+    r = await post('/api/subscribe/', { firstName: 'A', lastName: 'B', email: 'a@example.com', company: 'bot', ts: oldTs() }, { accept: 'text/html' });
+    check('no-JS post → 303 redirect', r.status() === 303 && (r.headers()['location'] ?? '').endsWith('/newsletter/thanks/'));
+  }
 }
 
 // --- YouTube facade -------------------------------------------------------------
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
   const ytRequests = [];
   page.on('request', (req) => /youtube|ytimg|googlevideo/.test(new URL(req.url()).host) && ytRequests.push(req.url()));
   await page.goto(`${base}/`);
@@ -126,7 +213,7 @@ const browser = await chromium.launch();
 
 // --- Third-party requests on page load ----------------------------------------
 {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
   const hosts = new Set();
   page.on('request', (req) => hosts.add(new URL(req.url()).host));
   for (const p of ['/', '/research/', '/news-articles/']) {
@@ -138,6 +225,7 @@ const browser = await chromium.launch();
   await page.close();
 }
 
+await api.dispose();
 await browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

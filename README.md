@@ -44,13 +44,33 @@ Images are converted to AVIF/WebP at several sizes automatically at build time.
 
 ## Environment variables
 
-See `.env.example`. In Vercel: Project → Settings → Environment Variables.
+See `.env.example`. In Vercel: Project → Settings → Environment Variables (Production and Preview).
 
-- `MAILCHIMP_API_KEY`: Mailchimp → Account → Extras → API keys
-- `MAILCHIMP_AUDIENCE_ID`: Audience → Settings → Audience name and defaults
-- `MAILCHIMP_STATUS`: `pending` (double opt-in, the default) or `subscribed`
+| Variable | Used for |
+|---|---|
+| `MAILCHIMP_API_KEY`, `MAILCHIMP_AUDIENCE_ID` | Newsletter signups (Mailchimp → Account → Extras → API keys; Audience → Settings) |
+| `MAILCHIMP_STATUS` | `pending` (double opt-in, default) or `subscribed` |
+| `RESEND_API_KEY` | Contact form email delivery (resend.com → API Keys) |
+| `CONTACT_EMAIL` | Where contact-form messages go; also the (encoded) "email us" link |
+| `CONTACT_FROM` | Sender on a Resend-verified domain, e.g. `DN Columbus Website <website@yourdomain.org>` |
 
-Without the Mailchimp variables the site still builds and runs. The form shows a "try again later" error.
+Without them the site still builds and runs. The newsletter or contact form shows a "try again later" message, and
+the "email us" link is hidden until `CONTACT_EMAIL` is set.
+
+## Anti-spam
+
+Both forms (`/api/subscribe/`, `/api/contact/`) are screened by `src/lib/spam.ts`, cheapest check first:
+
+1. **Same-site**: the request's Origin/Referer must be this site.
+2. **Honeypot**: a hidden `company` field; anything in it is a bot.
+3. **Minimum fill time**: the form records its load time (`ts`); posts under 3 seconds later are dropped.
+4. **Vercel BotID**: invisible bot detection (`botid` package; client in `src/scripts/forms.ts`, proxy routes in
+   `vercel.json`). It treats everyone as human in local development.
+5. **Content rules** (contact form): no links in the name, at most 2 links in the message.
+
+Honeypot and timing failures get a fake "success" so bots learn nothing. Same-site and BotID failures get a 403
+with a message. The forms need JavaScript: the submit buttons stay disabled without it. The "email us" link's address
+ships reversed + base64-encoded and is decoded in the browser, so it never appears as plain text in the HTML.
 
 ## Layout of the code
 

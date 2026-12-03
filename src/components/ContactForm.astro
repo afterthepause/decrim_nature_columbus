@@ -1,0 +1,45 @@
+---
+/** "Send Us a Message" card (posts to /api/contact/ → email to the chapter). Behavior: src/scripts/forms.ts. */
+import { cardClass, errorClass, inputClass, labelClass, textareaClass } from '../lib/formStyles';
+import Honeypot from './Honeypot.astro';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const fid = (name: string) => `message-${name}`;
+---
+
+<div id="message" class:list={[cardClass, 'scroll-mt-24', className]}>
+  <h3 id={fid('heading')} class="h-card">Send Us a Message</h3>
+  <p class="mt-2 text-[0.9375rem] leading-relaxed text-ink/70">
+    Questions, ideas, or a testimonial to share? We’d love to hear from you.
+  </p>
+
+  <form method="POST" action="/api/contact/" data-ajax-form data-contact-form novalidate aria-labelledby={fid('heading')} class="mt-6">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for={fid('name')} class={labelClass}>Name <span class="text-primary" aria-hidden="true">*</span></label>
+        <input id={fid('name')} name="name" type="text" required maxlength="100" autocomplete="name" aria-describedby={fid('name-error')} class={inputClass} />
+        <p id={fid('name-error')} data-error-for="name" class={errorClass}></p>
+      </div>
+      <div>
+        <label for={fid('email')} class={labelClass}>Email <span class="text-primary" aria-hidden="true">*</span></label>
+        <input id={fid('email')} name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby={fid('email-error')} class={inputClass} />
+        <p id={fid('email-error')} data-error-for="email" class={errorClass}></p>
+      </div>
+      <div class="sm:col-span-2">
+        <label for={fid('message')} class={labelClass}>Message <span class="text-primary" aria-hidden="true">*</span></label>
+        <textarea id={fid('message')} name="message" required minlength="10" maxlength="5000" rows="5" aria-describedby={fid('message-error')} class={textareaClass}></textarea>
+        <p id={fid('message-error')} data-error-for="message" class={errorClass}></p>
+      </div>
+
+      <Honeypot id={fid('company')} />
+
+      <button type="submit" disabled class="btn-primary h-12 w-full disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2">Send Message</button>
+    </div>
+    <noscript><p class="mt-4 text-center text-sm text-ink/70">Please enable JavaScript to send a message, or reach us on Facebook or Instagram.</p></noscript>
+    <p data-form-status role="status" aria-live="polite" class="mt-4 text-center text-[0.9375rem] font-medium text-ink empty:hidden"></p>
+  </form>
+</div>

@@ -67,6 +67,13 @@ export default defineConfig({
         values: ['pending', 'subscribed'],
         default: 'pending',
       }),
+      // Contact form → email (sent with Resend). Set in Vercel; kept out of the public repo.
+      RESEND_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Where contact-form messages go. Also rendered (encoded, never as plain text) for the
+      // "email us" link, so it is read at build time too.
+      CONTACT_EMAIL: envField.string({ context: 'server', access: 'public', optional: true }),
+      // Sender, on a domain verified in Resend, e.g. "DN Columbus Website <website@example.org>".
+      CONTACT_FROM: envField.string({ context: 'server', access: 'public', optional: true }),
     },
   },
 

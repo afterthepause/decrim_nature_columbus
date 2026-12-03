@@ -20,6 +20,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@vercel/analytics": "^2.0.1",
     "astro": "^7.4.14",
+    "botid": "^1.5.14",
     "simple-icons": "^16.39.0",
     "tailwindcss": "^4.3.5"
   },

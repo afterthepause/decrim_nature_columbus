@@ -1,0 +1,30 @@
+---
+/**
+ * "Email us" link to CONTACT_EMAIL. The address is reversed + base64-encoded in the HTML and
+ * decoded by src/scripts/forms.ts, so it never appears as plain text in the page source that
+ * spam harvesters scrape (and it's not in the public repo: it comes from an env var).
+ * Renders nothing when CONTACT_EMAIL isn't set.
+ */
+import { CONTACT_EMAIL } from 'astro:env/server';
+
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+const encoded = CONTACT_EMAIL ? Buffer.from([...CONTACT_EMAIL].reverse().join('')).toString('base64') : null;
+---
+
+{
+  encoded && (
+    <p class:list={['flex flex-wrap items-center gap-x-2 gap-y-1', className]}>
+      <span class="text-ink/70">Prefer email?</span>
+      <svg viewBox="0 0 20 20" class="size-4 text-primary" fill="currentColor" aria-hidden="true">
+        <path d="M3 4a2 2 0 0 0-2 2v1.16l8.42 4.21a1.3 1.3 0 0 0 1.16 0L19 7.16V6a2 2 0 0 0-2-2H3Z" />
+        <path d="M19 8.84 11.25 12.7a2.8 2.8 0 0 1-2.5 0L1 8.84V14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.84Z" />
+      </svg>
+      <a data-email={encoded} href="#message" class="font-semibold underline">
+        Email us directly
+      </a>
+    </p>
+  )
+}

@@ -3,8 +3,9 @@ import { MAILCHIMP_STATUS } from 'astro:env/server';
 import { z } from 'astro/zod';
 import { MailchimpError, subscribe } from '../../lib/mailchimp';
 import { successMessage } from '../../lib/newsletter';
+import { BLOCKED_MESSAGE, screen } from '../../lib/spam';
 
-// The one piece of server code on the site: runs as a Vercel function.
+// Newsletter signup → Mailchimp. Runs as a Vercel function.
 export const prerender = false;
 
 const Input = z.object({
@@ -14,9 +15,9 @@ const Input = z.object({
 });
 
 /**
- * Newsletter signup.
- * - With JavaScript, the form posts here with `Accept: application/json` and shows the result inline.
- * - Without JavaScript, it's a normal form POST and we redirect to a confirmation page.
+ * The form posts here with `Accept: application/json` and shows the result inline.
+ * (Plain HTML posts get a redirect to a confirmation page, but the form needs JavaScript
+ * anyway for the anti-spam checks.)
  */
 export const POST: APIRoute = async ({ request, redirect }) => {
   const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
@@ -32,9 +33,11 @@ export const POST: APIRoute = async ({ request, redirect }) => {
 
   const success = { ok: true, message: successMessage(MAILCHIMP_STATUS) };
 
-  // Honeypot: real people never see or fill the "company" field. Bots that do get a fake success.
-  if (String(form.get('company') ?? '').trim() !== '') {
-    return reply(200, success, '/newsletter/thanks/');
+  const verdict = await screen(request, form);
+  if (!verdict.ok) {
+    console.warn('[subscribe] blocked:', verdict.reason);
+    // Silent drops (honeypot / too fast) look like success so bots learn nothing.
+    return verdict.silent ? reply(200, success, '/newsletter/thanks/') : reply(403, { ok: false, message: BLOCKED_MESSAGE }, '/newsletter/error/');
   }
 
   const parsed = Input.safeParse({

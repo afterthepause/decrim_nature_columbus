@@ -8,6 +8,8 @@ import { Image, Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CoverImage from '../components/CoverImage.astro';
 import NewsletterSignup from '../components/NewsletterSignup.astro';
+import ContactForm from '../components/ContactForm.astro';
+import EmailLink from '../components/EmailLink.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 import CitiesList from '../components/CitiesList.astro';
 import YouTubeFacade from '../components/YouTubeFacade.astro';
@@ -120,7 +122,7 @@ const arrow =
       </div>
       <div class="flex items-center gap-4">
         <SocialIcons variant="light" />
-        <a href="#contact" class="btn-light">Subscribe</a>
+        <a href="#newsletter" class="btn-light">Subscribe</a>
       </div>
     </div>
   </section>
@@ -236,10 +238,11 @@ const arrow =
     </div>
   </section>
 
-  <!-- Connect With Us + newsletter (#contact) -->
+  <!-- Connect With Us: contact form + newsletter (#contact) -->
   <section id="contact" class="section">
     <div class="container-page grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
-      <div>
+      <div class="lg:sticky lg:top-28">
+
         <h2 class="h-section">Connect With Us</h2>
         <div class="prose-body mt-6 max-w-[60ch]">
           <p>
@@ -256,10 +259,19 @@ const arrow =
             compassionate drug policies in our city.
           </p>
         </div>
+        <EmailLink class="mt-6 text-[0.9375rem]" />
         <p class="mt-8 text-xs font-bold tracking-[0.2em] text-ink/60 uppercase">Follow us</p>
         <SocialIcons class="mt-3" />
       </div>
-      <NewsletterSignup id="newsletter" />
+      <div class="grid gap-6">
+        <ContactForm />
+        <NewsletterSignup id="newsletter" />
+      </div>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  // Contact + newsletter forms: BotID, timing stamp, validation, submit; "email us" link decoding.
+  import '../scripts/forms';
+</script>
